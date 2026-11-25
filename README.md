@@ -37,7 +37,7 @@ dados/raw/*.csv  →  python -m src.pipeline  →  dados/processed/*.csv  →  P
 | `src/` | leitura, normalização, fato, qualidade e estatística |
 | `tests/` | testes automatizados |
 | `dados/` | brutos e processados |
-| `bi/` | `verdadeiro.pbix` e as imagens de fundo das páginas (`fundos/`) |
+| `bi/` | `brasileirao_2007_2025.pbix` e as imagens de fundo das páginas (`fundos/`) |
 | `docs/fontes.md` | origem de cada dado e limitações |
 | `documentacao.md` | dicionário de dados |
 
@@ -55,7 +55,7 @@ python -m src.pipeline --allow-incomplete   # gera as saídas e marca as limita�
 pytest -q
 ```
 
-No Power BI, abra `bi/verdadeiro.pbix`. As consultas apontam para um caminho local: em
+No Power BI, abra `bi/brasileirao_2007_2025.pbix`. As consultas apontam para um caminho local: em
 **Transformar dados → Configurações da fonte de dados**, troque pela sua pasta
 `dados/processed/` e clique em **Atualizar**.
 
