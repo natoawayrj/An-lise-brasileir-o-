@@ -43,7 +43,7 @@ O seed `de_para_times` padroniza nomes de clubes ("Sao Paulo FC", "São Paulo" �
   - pontos coerentes com o placar;
   - cada partida tem exatamente um lado casa e um lado fora, com saldos espelhados;
   - nenhum nome de clube com encoding quebrado;
-  - aviso (`severity: warn`) para temporadas incompletas. Hoje o aviso aparece para 2024, que tem jogos faltando na fonte.
+  - aviso (`severity: warn`) para temporadas incompletas. Hoje aparecem 2016 (Chapecoense × Atlético-MG sem placar) e 2024 (jogos faltando na fonte).
 
 ## Como rodar
 
@@ -74,6 +74,17 @@ Os datasets criados são `brasileirao_seeds`, `brasileirao_staging`, `brasileira
 
 Conecte o Looker Studio a `brasileirao_marts.fct_desempenho` e `mart_investimento_vs_desempenho`
 (conector BigQuery nativo) ou aponte o Power BI para as mesmas tabelas.
+
+## Validação contra o pipeline Python
+
+Executado no BigQuery Sandbox em 09/12/2026: `dbt build` com **PASS=65, WARN=1, ERROR=0**.
+Os marts foram comparados com os CSVs de `dados/processed`:
+
+| Saída | Resultado |
+|---|---|
+| `fct_desempenho` × `fato_desempenho.csv` | 14.246 linhas nos dois; pontos, pontos acumulados e posição na rodada idênticos |
+| `mart_investimento_vs_desempenho` × `investimento_vs_desempenho.csv` | 378 linhas nos dois; pontos, valor de mercado e rankings idênticos |
+| `mart_tese_r8` × `tese_r8_guardiola.csv` | líder, campeão, posição final e tese idênticos nas 19 temporadas |
 
 ## Diferenças em relação ao pipeline Python
 
