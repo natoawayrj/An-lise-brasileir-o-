@@ -10,6 +10,7 @@ Analise-Brasileirao/
 │   ├── raw/                 fontes brutas e valores de mercado de 2025
 │   └── processed/           tabelas geradas pelo pipeline
 ├── src/                     ETL, qualidade e estatística
+├── dbt/                     versão BigQuery + dbt (staging → intermediate → marts)
 ├── tests/                   testes automatizados
 ├── notebooks/               instruções para exploração visual
 ├── img/                     imagens dos dashboards
@@ -65,6 +66,10 @@ Os nomes dos três arquivos foram preservados para reduzir o trabalho de atualiz
 ![Investimento vs performance](img/pag2.png)
 
 ![Tese da 8ª rodada](img/pag3.png)
+
+## Versão BigQuery + dbt
+
+O mesmo pipeline em SQL modular, com camadas, testes e documentação no BigQuery: veja [dbt/README.md](dbt/README.md).
 
 ## Documentação
 

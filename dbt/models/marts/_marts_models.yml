@@ -1,0 +1,93 @@
+version: 2
+
+models:
+  - name: fct_desempenho
+    description: >
+      Fato de desempenho: uma linha por clube e partida. Fonte dos dashboards de Power BI /
+      Looker Studio. Acumulados são calculados em ordem de rodada dentro de cada temporada.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [partida_id, time]
+    columns:
+      - name: partida_id
+        description: Id estável da partida (hash para o histórico, "2025-<id>" para a fonte nova).
+        data_tests: [not_null]
+      - name: temporada
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_temporadas')
+                field: temporada
+      - name: time
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_times')
+                field: time
+      - name: pontos
+        description: 3 vitória, 1 empate, 0 derrota, nulo se a partida não foi realizada.
+      - name: pontos_acum
+        description: Pontos acumulados do clube até esta partida na temporada.
+        data_tests: [not_null]
+      - name: posicao_rodada
+        description: Posição do clube na tabela ao fim da rodada.
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 20}
+      - name: partida_realizada
+        description: 1 se a partida tem placar na fonte, 0 caso contrário.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1]
+                quote: false
+
+  - name: dim_temporadas
+    description: Uma linha por temporada, com contagens e o indicador temporada_completa.
+    columns:
+      - name: temporada
+        data_tests: [unique, not_null]
+      - name: temporada_completa
+        description: 1 se a temporada tem 380 partidas jogadas, 20 clubes e 38 rodadas.
+
+  - name: dim_times
+    description: Clubes do período, com a primeira e a última temporada disputada.
+    columns:
+      - name: time
+        data_tests: [unique, not_null]
+
+  - name: fct_classificacao_final
+    description: Classificação final por temporada, com os critérios oficiais de desempate.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [temporada, rank_performance]
+
+  - name: mart_investimento_vs_desempenho
+    description: Classificação final cruzada com o valor de mercado médio da equipe titular.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [temporada, time]
+    columns:
+      - name: valor_mercado
+        data_tests: [not_null]
+      - name: destaque_gestao
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Duo Dominante (Fla/Pal)", "Outros"]
+
+  - name: mart_tese_r8
+    description: >
+      Líder após a 8ª rodada de cada temporada e onde terminou. Temporadas incompletas
+      ficam com incluida_inferencia = 0 e sem campeão/posição final.
+    columns:
+      - name: temporada
+        data_tests: [unique, not_null]
+      - name: lider_r8
+        data_tests: [not_null]
