@@ -5,7 +5,7 @@ import json
 
 from .config import FACT_FILE, INVESTMENT_FILE, PROCESSED_DIR, R8_FILE
 from .quality import validate
-from .statistics import summarize_investment, summarize_r8
+from .statistics import summarize_champions_g4, summarize_investment, summarize_r8, summarize_rank_correlation
 from .transform import build_fact, build_investment, build_r8, load_matches, season_summary
 
 
@@ -30,7 +30,9 @@ def run(allow_incomplete: bool = False) -> dict:
         "problemas_qualidade": issues,
         "resumo_temporadas": summary.to_dict(orient="records"),
         "resumo_r8": stats,
-        "resumo_investimento": summarize_investment(investment),
+        "resumo_correlacao_ranking": summarize_rank_correlation(investment),
+        "resumo_campeoes_g4": summarize_champions_g4(investment),
+        "resumo_pearson_bruto_nao_confiavel": summarize_investment(investment),
     }
     print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
     return result

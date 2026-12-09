@@ -1,78 +1,91 @@
 # Análise do Campeonato Brasileiro (2007–2025)
 
-Projeto de engenharia e análise de dados sobre o Campeonato Brasileiro na era dos pontos corridos. O pipeline transforma resultados de partidas em tabelas analíticas consumidas pelo Power BI e avalia a relação entre investimento, desempenho e liderança após a 8ª rodada.
+![Python](https://img.shields.io/badge/Python-pandas%20%7C%20scipy-3776AB?logo=python&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power%20BI-dashboards-F2C811?logo=powerbi&logoColor=black)
+![Testes](https://img.shields.io/badge/testes-11%20passando-brightgreen)
 
-## Estrutura
+Pipeline em Python que transforma resultados de partidas do Brasileirão em tabelas analíticas
+consumidas pelo Power BI. Responde a duas perguntas: **elencos mais valiosos terminam mais
+acima na tabela?** e **o líder após a 8ª rodada costuma ser campeão?**
+
+## Demonstração
+
+Dashboard em Power BI com três páginas:
+
+| Página | O que mostra |
+|---|---|
+| Números do campeão | campeão, pontos, vitórias, saldo e posição rodada a rodada |
+| Valor de Mercado vs Performance | Spearman por período, campeões no top 4 de valor, valor do elenco por time |
+| Tese do Guardiola | líder da 8ª rodada: quantas vezes foi campeão e onde terminou |
+
+![Números do campeão](img/pag1.png)
+![Valor de Mercado vs Performance](img/pag2.png)
+![Tese do Guardiola](img/pag3.png)
+
+## Tecnologias
+
+Python (pandas, numpy, scipy), pytest e Power BI Desktop. Versão em nuvem: SQL no BigQuery com dbt.
+
+## Arquitetura
 
 ```text
-Analise-Brasileirao/
-├── dados/
-│   ├── raw/                 fontes brutas e valores de mercado de 2025
-│   └── processed/           tabelas geradas pelo pipeline
-├── src/                     ETL, qualidade e estatística
-├── dbt/                     versão BigQuery + dbt (staging → intermediate → marts)
-├── tests/                   testes automatizados
-├── notebooks/               instruções para exploração visual
-├── img/                     imagens dos dashboards
-├── documentacao.md          dicionário de dados
-└── docs/                    desenho e decisões do pipeline
+dados/raw/*.csv  →  python -m src.pipeline  →  dados/processed/*.csv  →  Power BI
 ```
 
-## Executar
+| Pasta | Conteúdo |
+|---|---|
+| `src/` | leitura, normalização, fato, qualidade e estatística |
+| `dbt/` | mesmo pipeline em SQL no BigQuery (staging → intermediate → marts), com testes; ver [dbt/README.md](dbt/README.md) |
+| `tests/` | testes automatizados |
+| `dados/` | brutos e processados |
+| `bi/` | `brasileirao_2007_2025.pbix` e as imagens de fundo das páginas (`fundos/`) |
+| `docs/fontes.md` | origem de cada dado e limitações |
+| `documentacao.md` | dicionário de dados |
 
-Instale as dependências:
+## Pré-requisitos e instalação
 
 ```bash
 pip install -r requirements-dev.txt
 ```
 
-Para uma execução estrita:
+## Como executar
 
 ```bash
-python -m src.pipeline
-```
-
-Essa execução interrompe o processo se houver temporada incompleta. Para gerar as saídas disponíveis e marcar as limitações:
-
-```bash
-python -m src.pipeline --allow-incomplete
-```
-
-Os testes podem ser executados com:
-
-```bash
+python -m src.pipeline                      # estrito: falha se houver temporada incompleta
+python -m src.pipeline --allow-incomplete   # gera as saídas e marca as limitações
 pytest -q
 ```
 
-## Saídas
+No Power BI, abra `bi/brasileirao_2007_2025.pbix`. As consultas apontam para um caminho local: em
+**Transformar dados → Configurações da fonte de dados**, troque pela sua pasta
+`dados/processed/` e clique em **Atualizar**.
 
-- `dados/processed/fato_desempenho.csv`: uma linha por clube e partida, com pontos, saldo, acumulados, posição na rodada e indicação de partida realizada.
-- `dados/processed/investimento_vs_desempenho.csv`: desempenho final cruzado com valor médio de mercado.
-- `dados/processed/tese_r8_guardiola.csv`: líder após a 8ª rodada, posição final e validade da inferência.
+## Funcionalidades
 
-Os nomes dos três arquivos foram preservados para reduzir o trabalho de atualização no Power BI.
+- **Qualidade de dados:** temporada completa exige 20 clubes, 38 rodadas e 380 jogos com placar.
+  2016 e 2024 ficam fora das inferências.
+- **Valor de mercado × desempenho:** Spearman **dentro de cada temporada** (17 temporadas):
+  ρ médio de **0,67**, e **0,67 até 2017** contra **0,68 de 2018 em diante**. Não há queda
+  depois de 2018.
+- **Por que não Pearson:** a coluna de valor mistura escalas (2023–2024 em milhares; 2025 é valor
+  de elenco em euros), o que distorcia a correlação. Detalhes em `docs/fontes.md`.
+- **Campeões e valor de mercado:** 13 de 17 campeões (76%) estavam entre os 4 maiores valores
+  de elenco da temporada.
+- **Tese da 8ª rodada:** o líder após a 8ª rodada foi campeão em 4 de 17 temporadas válidas
+  (24%; IC 95% de 10% a 47%). É um sinal fraco, não uma regra; com tão poucas temporadas o
+  intervalo é largo. Antes de 2018 foram 3 de 10; de 2018 em diante, 1 de 7.
 
-## Limitações conhecidas
+Limites: valor de mercado do elenco não é investimento realizado; a análise mede associação,
+não causalidade; a origem de parte dos dados não está
+registrada (`docs/fontes.md`).
 
-- A fonte disponível não possui todos os jogos de 2024; essa temporada é marcada como incompleta e não entra nas inferências da tese da 8ª rodada.
-- A partida Chapecoense × Atlético-MG de 2016 aparece sem placar na fonte. Ela permanece como partida não realizada, sem receber pontos artificialmente.
-- Os valores de mercado de 2025 foram separados em `dados/raw/Investimento_2025.csv` porque foram obtidos manualmente e precisam de uma fonte/data de referência no acompanhamento do projeto.
-- O arquivo `.pbix` não é versionado neste repositório. As medidas e cartões devem ser revisados no Power BI após a atualização dos CSVs.
+## Contribuição
 
-## Dashboards
+Issues e pull requests são bem-vindos. Rode `pytest -q` antes de abrir um PR.
 
-![Números do campeão](img/pag1.png)
+## Autor e licença
 
-![Investimento vs performance](img/pag2.png)
+**Renato Santos** · [GitHub](https://github.com/natoawayrj) ·
+[LinkedIn](https://www.linkedin.com/in/renato-santos-dados/)
 
-![Tese da 8ª rodada](img/pag3.png)
-
-## Versão BigQuery + dbt
-
-O mesmo pipeline em SQL modular, com camadas, testes e documentação no BigQuery: veja [dbt/README.md](dbt/README.md).
-
-## Documentação
-
-- [Dicionário de dados](documentacao.md)
-- [Fontes e limitações](docs/fontes.md)
-- [Desenho do pipeline](docs/superpowers/specs/2026-07-20-pipeline-brasileirao-design.md)
+Licença: MIT (ver `LICENSE`).

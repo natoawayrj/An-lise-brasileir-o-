@@ -4,7 +4,7 @@ from math import comb
 
 import numpy as np
 import pandas as pd
-from scipy.stats import pearsonr, t
+from scipy.stats import pearsonr, spearmanr, t
 
 
 def wilson_interval(successes: int, trials: int, confidence: float = 0.95) -> tuple[float, float]:
@@ -43,6 +43,8 @@ def summarize_r8(r8: pd.DataFrame) -> dict[str, float | int]:
 
 def r8_confidence_metrics(r8: pd.DataFrame) -> dict[str, float]:
     valid = r8[r8["incluida_inferencia"] == 1].copy()
+    for col in ("aproveitamento_r8", "pos_final_lider_r8"):
+        valid[col] = pd.to_numeric(valid[col], errors="coerce").astype(float)
     n = len(valid)
     successes = int(valid["tese_confirmada"].sum()) if n else 0
     prop_lower, prop_upper = wilson_interval(successes, n)
@@ -71,6 +73,13 @@ def r8_confidence_metrics(r8: pd.DataFrame) -> dict[str, float]:
 
 
 def summarize_investment(investment: pd.DataFrame) -> dict[str, dict[str, float | int]]:
+    """Pearson bruto sobre valor_mercado x pontos.
+
+    ATENCAO: nao use como resultado analitico. A coluna valor_mercado mistura escalas
+    entre periodos (2023-2024 em milhares; 2025 e valor de elenco em euros), o que
+    distorce a correlacao. Mantido apenas para rastreabilidade; veja
+    ``summarize_rank_correlation`` para a metrica valida.
+    """
     result: dict[str, dict[str, float | int]] = {}
     periods = {
         "completo": investment,
@@ -85,3 +94,58 @@ def summarize_investment(investment: pd.DataFrame) -> dict[str, dict[str, float 
         correlation, p_value = pearsonr(clean["valor_mercado"], clean["pontos"])
         result[name] = {"n": len(clean), "pearson_r": float(correlation), "p_value": float(p_value)}
     return result
+
+
+def season_spearman(investment: pd.DataFrame) -> pd.DataFrame:
+    """Spearman entre valor de mercado e pontos DENTRO de cada temporada completa.
+
+    Comparar clubes apenas dentro da mesma temporada elimina o efeito de unidade, moeda e
+    inflacao do valor de mercado, que variam entre periodos na fonte.
+    """
+    valid = investment[investment["temporada_completa"] == 1]
+    rows: list[dict[str, float | int]] = []
+    for season, frame in valid.groupby("temporada"):
+        clean = frame[["valor_mercado", "pontos"]].dropna()
+        if len(clean) < 5 or clean["valor_mercado"].nunique() < 2 or clean["pontos"].nunique() < 2:
+            continue
+        rho, p_value = spearmanr(clean["valor_mercado"], clean["pontos"])
+        rows.append({"temporada": int(season), "n": len(clean), "spearman_rho": float(rho), "p_value": float(p_value)})
+    return pd.DataFrame(rows, columns=["temporada", "n", "spearman_rho", "p_value"])
+
+
+def summarize_rank_correlation(investment: pd.DataFrame) -> dict[str, dict[str, float | int]]:
+    """Resumo do Spearman por periodo (media entre temporadas completas)."""
+    by_season = season_spearman(investment)
+    periods = {
+        "completo": by_season,
+        "pre_ruptura": by_season[by_season["temporada"] <= 2017],
+        "pos_ruptura": by_season[by_season["temporada"] >= 2018],
+    }
+    result: dict[str, dict[str, float | int]] = {}
+    for name, frame in periods.items():
+        if frame.empty:
+            result[name] = {"temporadas": 0, "rho_medio": float("nan"), "rho_min": float("nan"), "rho_max": float("nan")}
+            continue
+        result[name] = {
+            "temporadas": int(len(frame)),
+            "rho_medio": float(frame["spearman_rho"].mean()),
+            "rho_min": float(frame["spearman_rho"].min()),
+            "rho_max": float(frame["spearman_rho"].max()),
+        }
+    return result
+
+
+def summarize_champions_g4(investment: pd.DataFrame) -> dict[str, int]:
+    """Campeoes entre os 4 maiores valores de mercado da temporada.
+
+    O ranking financeiro e calculado dentro da temporada, entao nao depende da escala.
+    Reporta o total e o recorte apenas com temporadas completas.
+    """
+    champions = investment[investment["rank_performance"] == 1]
+    complete = champions[champions["temporada_completa"] == 1]
+    return {
+        "campeoes": int(len(champions)),
+        "campeoes_no_g4_financeiro": int(champions["no_g4_financeiro"].sum()),
+        "campeoes_temporadas_completas": int(len(complete)),
+        "campeoes_completas_no_g4_financeiro": int(complete["no_g4_financeiro"].sum()),
+    }
