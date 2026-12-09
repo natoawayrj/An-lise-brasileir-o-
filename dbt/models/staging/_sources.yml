@@ -1,0 +1,26 @@
+version: 2
+
+sources:
+  - name: brasileirao_raw
+    description: CSVs de dados/raw carregados por scripts/carregar_raw.py. Todas as colunas são STRING.
+    tables:
+      - name: campeonato
+        description: Partidas 2003-2024 (Campeonato.csv), com placar, público e valor de mercado.
+        columns:
+          - name: ano_campeonato
+            data_tests: [not_null]
+          - name: time_mandante
+            data_tests: [not_null]
+          - name: time_visitante
+            data_tests: [not_null]
+      - name: brasileirao_full
+        description: Partidas 2003-2025 (campeonato-brasileiro-full.csv). Usada só para 2025.
+        columns:
+          - name: id
+            data_tests: [unique, not_null]
+      - name: investimento
+        description: Partidas com valor de mercado das equipes titulares (Investimento.csv).
+      - name: investimento_2025
+        description: Valor de mercado de 2025 coletado manualmente (Investimento_2025.csv).
+      - name: brasileirao_gols
+        description: Gols por atleta (campeonato-brasileiro-gols.csv). Ainda não usado nos marts.

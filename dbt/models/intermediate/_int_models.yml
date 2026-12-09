@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: int_partidas_unificadas
+    description: >
+      Todas as partidas do período em uma única tabela, com nomes de clubes padronizados
+      pelo seed de_para_times e partida_id estável (hash de temporada, rodada, data e clubes).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [temporada, rodada, data_partida, mandante, visitante]
+    columns:
+      - name: partida_id
+        data_tests: [unique, not_null]
+      - name: mandante
+        data_tests: [not_null]
+      - name: visitante
+        data_tests: [not_null]
+
+  - name: int_desempenho_por_time
+    description: Partidas desdobradas em uma linha por clube, com pontos, saldo e resultado.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [partida_id, time]
+    columns:
+      - name: casa_fora
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [casa, fora]
+      - name: pontos
+        description: Nulo quando a partida não foi realizada.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0, 1, 3]
+                quote: false
+
+  - name: int_valor_mercado_por_time
+    description: Valor de mercado médio da equipe titular por clube e temporada.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [temporada, time]

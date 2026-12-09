@@ -24,7 +24,7 @@ Dashboard em Power BI com três páginas:
 
 ## Tecnologias
 
-Python (pandas, numpy, scipy), pytest e Power BI Desktop.
+Python (pandas, numpy, scipy), pytest e Power BI Desktop. Versão em nuvem: SQL no BigQuery com dbt.
 
 ## Arquitetura
 
@@ -35,6 +35,7 @@ dados/raw/*.csv  →  python -m src.pipeline  →  dados/processed/*.csv  →  P
 | Pasta | Conteúdo |
 |---|---|
 | `src/` | leitura, normalização, fato, qualidade e estatística |
+| `dbt/` | mesmo pipeline em SQL no BigQuery (staging → intermediate → marts), com testes; ver [dbt/README.md](dbt/README.md) |
 | `tests/` | testes automatizados |
 | `dados/` | brutos e processados |
 | `bi/` | `brasileirao_2007_2025.pbix` e as imagens de fundo das páginas (`fundos/`) |

@@ -1,0 +1,17 @@
+version: 2
+
+seeds:
+  - name: de_para_times
+    description: >
+      De-para de nomes de clubes. A chave é o nome normalizado pela macro chave_time
+      (sem acento, minúsculo, só letras e números); o valor é o nome oficial usado no projeto.
+      Espelha o dicionário _ALIASES de src/normalize.py.
+    config:
+      column_types:
+        chave_time: string
+        time_canonico: string
+    columns:
+      - name: chave_time
+        data_tests: [unique, not_null]
+      - name: time_canonico
+        data_tests: [not_null]

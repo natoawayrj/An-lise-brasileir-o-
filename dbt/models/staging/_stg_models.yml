@@ -1,0 +1,36 @@
+version: 2
+
+models:
+  - name: stg_brasileirao__partidas_historico
+    description: Partidas do histórico (Campeonato.csv) tipadas e filtradas ao período da análise.
+    columns:
+      - name: temporada
+        data_tests: [not_null]
+      - name: rodada
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 38}
+      - name: data_partida
+        data_tests: [not_null]
+      - name: gols_mandante
+        description: Nulo quando a partida não tem placar na fonte (ex. Chapecoense x Atlético-MG 2016).
+
+  - name: stg_brasileirao__partidas_2025
+    description: Partidas da temporada mais recente, vindas da fonte nova.
+    columns:
+      - name: partida_id_fonte
+        data_tests: [unique, not_null]
+      - name: rodada
+        data_tests: [not_null]
+
+  - name: stg_brasileirao__valor_mercado_jogos
+    description: Valor de mercado da equipe titular por jogo, uma linha por clube e jogo.
+
+  - name: stg_brasileirao__valor_mercado_2025
+    description: Valor de mercado de 2025 coletado manualmente.
+    columns:
+      - name: time_fonte
+        data_tests: [unique, not_null]
+      - name: valor_mercado
+        data_tests: [not_null]

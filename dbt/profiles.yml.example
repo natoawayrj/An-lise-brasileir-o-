@@ -1,0 +1,13 @@
+# Copie para ~/.dbt/profiles.yml (ou use DBT_PROFILES_DIR=.) e defina GCP_PROJECT.
+# Autenticação: gcloud auth application-default login
+brasileirao:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: "{{ env_var('GCP_PROJECT') }}"
+      dataset: brasileirao
+      location: US
+      threads: 4
+      job_execution_timeout_seconds: 300
